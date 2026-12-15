@@ -1,0 +1,9 @@
+WEATHER: 13563 district-weeks | out-of-range values removed: 0 | gaps interpolated: 0
+CASES: 26598 raw rows -> 26598 clean rows
+  missing weeks inside series (not filled): 0
+  suspicious spikes (kept, please review): 358
+    ('Kutch', 'dengue', '2019-09-23', 32)
+    ('Kutch', 'dengue', '2022-08-22', 47)
+    ('Banaskantha', 'dengue', '2022-08-15', 40)
+    ('Mehsana', 'dengue', '2019-09-30', 34)
+    ('Mehsana', 'dengue', '2020-09-28', 33)

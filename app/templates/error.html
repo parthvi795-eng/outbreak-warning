@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} &middot; Vector-Borne Disease Watch{% endblock %}
+
+{% block content %}
+<div class="err-page">
+  <div class="err-code mono">{{ code }}</div>
+  <h1>{{ title }}</h1>
+  <p>{{ text }}</p>
+  <div class="err-actions">
+    <a class="btn primary as-link" href="{{ url_for('main.dashboard') }}">Back to dashboard</a>
+    <button class="btn ghost" type="button" onclick="history.back()">Go back</button>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+venv/
+venv312/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+data/raw/
+ml/artifacts/*.joblib
+.ipynb_checkpoints/
+ml/artifacts/_staging/
+ml/artifacts/backups/

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Forecast &middot; Vector-Borne Disease Watch{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 id="fTitle">DISTRICT FORECAST <span class="sample-flag" id="dataFlag" style="display:none">SYNTHETIC DATA</span></h1>
+    <p id="fMeta">Loading...</p>
+  </div>
+  <div class="ctrl">
+    <select id="districtSel" class="sel" aria-label="District"></select>
+    <div class="switch" id="diseaseSwitch">
+      <button data-d="dengue">Dengue</button>
+      <button data-d="malaria">Malaria</button>
+    </div>
+  </div>
+</div>
+
+<section class="stat-grid" id="fFigures"></section>
+
+<div class="row g-3">
+  <div class="col-xl-8">
+    <section class="panel">
+      <div class="panel-title"><h2>Cases: reported vs. forecast</h2><span id="trendSub"></span></div>
+      <div class="chart-box"><canvas id="trendChart"></canvas></div>
+      <div class="chart-note">Solid line is reported cases, dashed red is the model forecast, dotted lines are this district's Medium and High thresholds.</div>
+    </section>
+  </div>
+  <div class="col-xl-4">
+    <section class="panel">
+      <div class="panel-title"><h2>Risk probability</h2><span id="probSub"></span></div>
+      <div id="probBox"></div>
+      <div class="chart-note" id="probNote"></div>
+    </section>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-7">
+    <section class="panel">
+      <div class="panel-title"><h2>Rainfall and cases</h2><span>Weekly, last 52 weeks</span></div>
+      <div class="chart-box"><canvas id="rainChart"></canvas></div>
+    </section>
+  </div>
+  <div class="col-xl-5">
+    <section class="panel">
+      <div class="panel-title"><h2>Rainfall lag correlation</h2><span>This district</span></div>
+      <div class="chart-box"><canvas id="lagChart"></canvas></div>
+      <div class="chart-note" id="lagNote"></div>
+    </section>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-title"><h2>Next four weeks</h2><span id="olSub"></span></div>
+  <div class="tbl-wrap"><table class="ledger">
+    <thead><tr><th>Week</th><th class="num">Forecast</th><th>Level</th><th class="num">P(High)</th>
+      <th class="num">Typical error</th></tr></thead>
+    <tbody id="olBody"></tbody></table></div>
+  <p class="chart-note" id="olMsg"></p>
+</section>
+
+<section class="panel">
+  <div class="panel-title"><h2>Backtest ledger</h2><span id="ledgerSub"></span></div>
+  <div class="tbl-wrap">
+    <table class="ledger">
+      <thead><tr><th>Week of</th><th class="num">Actual</th><th class="num">Forecast</th>
+        <th class="num">Error</th><th>Predicted level</th><th>Actual level</th></tr></thead>
+      <tbody id="ledgerBody"></tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/forecast.js') }}"></script>
+{% endblock %}

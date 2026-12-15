@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Data &middot; Vector-Borne Disease Watch{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>CASE DATA </h1>
+    <p>Upload real weekly case counts. You see a full report before anything is saved.</p>
+  </div>
+  <button class="btn ghost" id="lockBtn" type="button" style="display:none">Lock</button>
+</div>
+
+<section class="panel tr-gate" id="gate">
+  <div class="panel-title"><h2>Admin access</h2><span id="gateSub"></span></div>
+  <form id="gateForm" autocomplete="off">
+    <div class="fld">
+      <label for="tok">Admin secret token</label>
+      <input id="tok" class="inp" type="password" autocomplete="off" spellcheck="false">
+      <span class="hint">Kept in this tab's memory only.</span>
+      <span class="err" id="gateErr"></span>
+    </div>
+    <div class="form-actions"><button class="btn primary" id="unlockBtn" type="submit">Unlock</button></div>
+  </form>
+</section>
+
+<div id="dataApp" hidden>
+  <section class="stat-grid" id="curData"></section>
+
+  <section class="panel">
+    <div class="panel-title"><h2>Weather</h2><span id="wxSub"></span></div>
+    <div class="stat-grid" id="wxStats"></div>
+    <p class="chart-note" id="wxNote"></p>
+    <div class="form-actions"><button class="btn primary" id="wxBtn" type="button" disabled>Refresh weather</button></div>
+    <div class="tr-bar" style="margin-top:16px"><i id="wxFill"></i></div>
+    <div class="tr-row"><span id="wxMsg" class="chart-note" style="margin:0"></span><span class="mono" id="wxPct"></span></div>
+    <pre class="tr-log" id="wxLog" style="height:170px" hidden></pre>
+    <div class="form-msg" id="wxErr" role="alert"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-title"><h2>Upload a CSV</h2>
+      <span><a href="/api/admin/data/template.csv" class="idlink">Download template</a></span></div>
+    <label class="dz" id="dz" for="file">
+      <input id="file" type="file" accept=".csv,.txt" hidden>
+      <b id="dzTitle">Drop a CSV here or click to choose</b>
+      <span>Columns: district, disease, year, epi_week, cases, source (optional). Up to 5 MB.</span>
+    </label>
+    <div class="form-msg" id="upMsg" role="alert"></div>
+  </section>
+
+  <div id="pv" hidden>
+    <section class="stat-grid" id="pvStats"></section>
+    <div id="pvWarn"></div>
+
+    <div class="row g-3">
+      <div class="col-xl-6">
+        <section class="panel">
+          <div class="panel-title"><h2>Rows not accepted</h2><span id="probSub"></span></div>
+          <div class="tbl-wrap"><table class="ledger">
+            <thead><tr><th>Line</th><th>Reason</th><th>Value</th></tr></thead>
+            <tbody id="probBody"></tbody></table></div>
+        </section>
+      </div>
+      <div class="col-xl-6">
+        <section class="panel">
+          <div class="panel-title"><h2>First accepted rows</h2><span>As they will be saved</span></div>
+          <div class="tbl-wrap"><table class="ledger">
+            <thead><tr><th>District</th><th>Disease</th><th class="num">Year</th><th class="num">Week</th>
+              <th class="num">Cases</th><th>Source</th></tr></thead>
+            <tbody id="sampBody"></tbody></table></div>
+        </section>
+      </div>
+    </div>
+
+    <section class="panel" id="commitPanel">
+      <div class="panel-title"><h2>Save to the database</h2><span id="commitSub"></span></div>
+      <div class="fld">
+        <label>How to save</label>
+        <div class="switch" id="modeSwitch">
+          <button type="button" data-m="replace" class="on">Replace</button>
+          <button type="button" data-m="merge">Merge</button>
+        </div>
+        <span class="hint" id="modeHint"></span>
+      </div>
+      <label class="chk"><input type="checkbox" id="retrain" checked>
+        <span>Retrain the models afterwards, using the current training dates</span></label>
+      <div class="form-actions"><button class="btn primary" id="commitBtn" type="button">Save data</button></div>
+      <div class="form-msg" id="commitMsg" role="alert"></div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin_data.js') }}"></script>
+{% endblock %}

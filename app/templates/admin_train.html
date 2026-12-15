@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Training &middot; Vector-Borne Disease Watch{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>MODEL TRAINING</h1>
+    <p>Retrain the dengue and malaria models from the data in MySQL. Needs the admin token.</p>
+  </div>
+  <button class="btn ghost" id="lockBtn" type="button" style="display:none">Lock</button>
+</div>
+
+<section class="panel tr-gate" id="gate">
+  <div class="panel-title"><h2>Admin access</h2><span id="gateSub"></span></div>
+  <form id="gateForm" autocomplete="off">
+    <div class="fld">
+      <label for="tok">Admin secret token</label>
+      <input id="tok" class="inp" type="password" autocomplete="off" spellcheck="false">
+      <span class="hint">The value of ADMIN_SECRET_TOKEN in .env. It stays in this tab's memory and is never stored.</span>
+      <span class="err" id="gateErr"></span>
+    </div>
+    <div class="form-actions"><button class="btn primary" id="unlockBtn" type="submit">Unlock</button></div>
+  </form>
+</section>
+
+<div id="trainApp" hidden>
+  <section class="stat-grid" id="curModels"></section>
+
+  <section class="panel" id="candPanel" hidden>
+    <div class="panel-title"><h2>Candidate model, not live</h2><span id="candSub"></span></div>
+    <div id="candVerdict"></div>
+    <div class="tbl-wrap"><table class="ledger">
+      <thead><tr><th>Disease</th><th>Metric</th><th class="num">Live model</th><th class="num">Candidate</th><th class="num">Change</th></tr></thead>
+      <tbody id="candBody"></tbody></table></div>
+    <p class="chart-note" id="candNote"></p>
+    <div class="form-actions">
+      <button class="btn primary" id="candPromote" type="button">Promote candidate</button>
+      <button class="btn ghost" id="candDiscard" type="button">Discard</button>
+    </div>
+    <div class="form-msg" id="candMsg" role="alert"></div>
+  </section>
+
+  <div class="row g-3">
+    <div class="col-xl-5">
+      <section class="panel fill">
+        <div class="panel-title"><h2>Retrain</h2><span id="dataRange"></span></div>
+        <div class="form-grid">
+          <div class="fld">
+            <label for="t_train_end">Train through</label>
+            <input id="t_train_end" class="inp" type="date">
+            <span class="err" id="e_train_end"></span>
+          </div>
+          <div class="fld">
+            <label for="t_val_end">Validate through</label>
+            <input id="t_val_end" class="inp" type="date">
+            <span class="err" id="e_val_end"></span>
+          </div>
+          <div class="fld">
+            <label for="t_mode">Mode</label>
+            <select id="t_mode" class="sel">
+              <option value="full">Full, with Random Forest benchmarks</option>
+              <option value="quick">Quick, skip benchmarks</option>
+            </select>
+          </div>
+          <div class="fld">
+            <label for="t_note">Note (optional)</label>
+            <input id="t_note" class="inp" type="text" maxlength="200" placeholder="e.g. added Nov data">
+          </div>
+          <div class="fld wide">
+            <label for="t_policy">When training finishes</label>
+            <select id="t_policy" class="sel">
+              <option value="guarded">Promote only if not worse than the live model</option>
+              <option value="review">Always hold the new model for my review</option>
+              <option value="auto">Promote automatically</option>
+            </select>
+          </div>
+        </div>
+        <p class="chart-note">Weeks after the validation date are the test set, scored once. The High cut-off is chosen on the validation year.</p>
+        <div class="libs" id="libsLine"><i class="spin"></i> Checking training libraries...</div>
+        <div class="form-actions">
+          <button class="btn primary" id="startBtn" type="button" disabled>Checking libraries...</button>
+        </div>
+        <div class="form-msg" id="startMsg" role="alert"></div>
+      </section>
+    </div>
+
+    <div class="col-xl-7">
+      <section class="panel fill">
+        <div class="panel-title"><h2>Progress</h2><span><span class="tag med" id="trTag">idle</span></span></div>
+        <div class="tr-bar"><i id="trFill"></i></div>
+        <div class="tr-row"><span id="trMsg" class="chart-note" style="margin:0"></span><span class="mono" id="trPct">0%</span></div>
+        <pre class="tr-log" id="trLog"></pre>
+      </section>
+    </div>
+  </div>
+
+  <section class="panel">
+    <div class="panel-title"><h2>Training history</h2><span>Click a row to load its log</span></div>
+    <div class="tbl-wrap">
+      <table class="ledger">
+        <thead><tr><th>#</th><th>Started</th><th>Status</th><th>Window</th><th>Mode</th>
+          <th class="num">Dengue MAE</th><th class="num">Malaria MAE</th><th class="num">Time</th><th>Note</th></tr></thead>
+        <tbody id="histBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-title"><h2>Model versions</h2><span>Restore an earlier model</span></div>
+    <div class="tbl-wrap">
+      <table class="ledger">
+        <thead><tr><th>Version</th><th>Saved</th><th>Window</th><th class="num">Dengue MAE</th>
+          <th class="num">Malaria MAE</th><th class="num">Dengue recall</th><th class="num">Malaria recall</th><th></th></tr></thead>
+        <tbody id="verBody"></tbody>
+      </table>
+    </div>
+    <p class="chart-note">MAE differences are shown against the live model. Restoring first backs up the live model, so it can be undone.</p>
+    <div class="form-msg" id="verMsg" role="alert"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-title"><h2>High-alert cut-off</h2><span id="cutSub"></span></div>
+    <div class="ctrl" style="margin-bottom:14px">
+      <div class="switch" id="cutDis">
+        <button type="button" data-d="dengue" class="on">Dengue</button>
+        <button type="button" data-d="malaria">Malaria</button>
+      </div>
+      <button class="btn ghost small" id="cutCompute" type="button">Compute curve</button>
+    </div>
+    <div class="empty-state" id="cutEmpty">Loading...</div>
+    <div id="cutBody" hidden>
+      <div class="chart-box" style="height:260px"><canvas id="cutChart"></canvas></div>
+      <div class="cut-slide">
+        <label for="cutRange">Flag a district-week as High when P(High) is at least <b id="cutVal"></b></label>
+        <input id="cutRange" type="range" min="0.05" max="0.8" step="0.025">
+      </div>
+      <div class="tbl-wrap"><table class="ledger">
+        <thead><tr><th>On the test weeks</th><th class="num">Live</th><th class="num">Selected</th><th class="num">Change</th></tr></thead>
+        <tbody id="cutRows"></tbody></table></div>
+      <p class="chart-note" id="cutNote"></p>
+      <div class="form-actions"><button class="btn primary" id="cutApply" type="button">Apply cut-off</button></div>
+    </div>
+    <div class="form-msg" id="cutMsg" role="alert"></div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/admin_train.js') }}"></script>
+{% endblock %}

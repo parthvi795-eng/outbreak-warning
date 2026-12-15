@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Data quality &middot; Vector-Borne Disease Watch{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>DATA QUALITY</h1>
+    <p>An audit of the cases and weather in the database. It only reads data and never changes it.</p>
+  </div>
+  <div class="ctrl">
+    <button class="btn ghost" id="reloadBtn" type="button" style="display:none">Re-run audit</button>
+    <button class="btn ghost" id="lockBtn" type="button" style="display:none">Lock</button>
+  </div>
+</div>
+
+<section class="panel tr-gate" id="gate">
+  <div class="panel-title"><h2>Admin access</h2><span id="gateSub"></span></div>
+  <form id="gateForm" autocomplete="off">
+    <div class="fld">
+      <label for="tok">Admin secret token</label>
+      <input id="tok" class="inp" type="password" autocomplete="off" spellcheck="false">
+      <span class="hint">Kept in this tab's memory only.</span>
+      <span class="err" id="gateErr"></span>
+    </div>
+    <div class="form-actions"><button class="btn primary" id="unlockBtn" type="submit">Unlock</button></div>
+  </form>
+</section>
+
+<div id="qApp" hidden>
+  <section class="stat-grid" id="qStats"></section>
+
+  <div class="row g-3">
+    <div class="col-xl-7">
+      <section class="panel fill">
+        <div class="panel-title"><h2>Checks</h2><span id="chkSub"></span></div>
+        <div id="checks"></div>
+      </section>
+    </div>
+    <div class="col-xl-5">
+      <section class="panel fill">
+        <div class="panel-title"><h2>Where cases came from</h2><span>Rows by source</span></div>
+        <div class="chips" id="sources"></div>
+        <div class="panel-title" style="margin-top:22px"><h2>Cleaning report</h2><span id="repSub"></span></div>
+        <pre class="tr-log" id="repText" style="height:190px"></pre>
+      </section>
+    </div>
+  </div>
+
+  <section class="panel">
+    <div class="panel-title"><h2>Case coverage</h2><span id="covSub"></span></div>
+    <div class="ctrl" style="margin-bottom:16px">
+      <div class="switch" id="disSwitch">
+        <button type="button" data-d="all" class="on">Both</button>
+        <button type="button" data-d="dengue">Dengue</button>
+        <button type="button" data-d="malaria">Malaria</button>
+      </div>
+      <label class="chk" style="margin:0"><input type="checkbox" id="issuesOnly"><span>Show only rows needing review</span></label>
+    </div>
+    <div class="tbl-wrap"><table class="ledger">
+      <thead><tr><th>District</th><th>Disease</th><th>Range</th><th>Weeks</th><th class="num">Missing</th>
+        <th class="num">Behind</th><th class="num">Spikes</th><th>Status</th><th>Details</th></tr></thead>
+      <tbody id="covBody"></tbody></table></div>
+  </section>
+
+  <div class="row g-3">
+    <div class="col-xl-5">
+      <section class="panel">
+        <div class="panel-title"><h2>Largest spikes</h2><span id="spikeSub"></span></div>
+        <div class="tbl-wrap"><table class="ledger">
+          <thead><tr><th>District</th><th>Disease</th><th>Week</th><th class="num">Cases</th><th class="num">Typical</th></tr></thead>
+          <tbody id="spikeBody"></tbody></table></div>
+      </section>
+    </div>
+    <div class="col-xl-7">
+      <section class="panel">
+        <div class="panel-title"><h2>Weather coverage</h2><span id="wxSub"></span></div>
+        <div class="tbl-wrap"><table class="ledger">
+          <thead><tr><th>District</th><th>Range</th><th>Weeks</th><th class="num">Missing</th>
+            <th class="num">Empty</th><th class="num">Invalid</th><th>Status</th></tr></thead>
+          <tbody id="wxBody"></tbody></table></div>
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin_quality.js') }}"></script>
+{% endblock %}

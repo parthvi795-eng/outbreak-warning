@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+{% block title %}About &middot; Vector-Borne Disease Watch{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>ABOUT THIS SYSTEM</h1>
+    <p>What the data is, what the model reads, and what the numbers do and do not mean.</p>
+  </div>
+</div>
+
+{% if facts and facts.synthetic %}
+<aside class="ab-notice">
+  <span class="ab-notice-k mono">Read first</span>
+  <p>The weekly case counts in this build are <b>synthetic</b>. They were generated from real weather by
+  <span class="mono">pipeline/02_make_synthetic_cases.py</span>, not reported by hospitals. The scores below show how well
+  the models recover that generated pattern. They are not evidence of real-world accuracy, and the rainfall lag you see
+  elsewhere is the lag built into the generator.</p>
+</aside>
+{% elif facts is none %}
+<aside class="ab-notice"><span class="ab-notice-k mono">Notice</span><p>The database could not be read, so the data summary is unavailable.</p></aside>
+{% endif %}
+
+<!-- 01 PURPOSE + PIPELINE -->
+<section class="ab-sec">
+  <header class="ab-sec-h"><span class="ab-no mono">01</span><h2>WHAT IT IS FOR</h2></header>
+  <div class="ab-lead">
+    <p class="ab-big">Dengue and malaria are usually noticed once hospitals fill up. This system looks one week ahead,
+    district by district, so a team can visit the likely hot spots <em>before</em> the surge.</p>
+    <p class="ab-small">It forecasts weekly cases for each of Gujarat's 33 districts and sorts each into Low, Medium or High.
+    A High is a prompt to check the district, not a confirmed outbreak.</p>
+  </div>
+
+  <ol class="ab-flow">
+    <li><span class="mono">1</span><b>Collect</b><i>Weather from Open-Meteo, weekly case counts per district.</i></li>
+    <li><span class="mono">2</span><b>Clean</b><i>Names normalised, impossible values dropped, short gaps filled.</i></li>
+    <li><span class="mono">3</span><b>Forecast</b><i>A Negative Binomial model turns the inputs into expected cases.</i></li>
+    <li><span class="mono">4</span><b>Classify</b><i>A logistic model gives the chance of Low, Medium and High.</i></li>
+    <li><span class="mono">5</span><b>Record</b><i>Every checklist run is saved to History with its inputs.</i></li>
+  </ol>
+</section>
+
+<!-- 02 WHAT THE MODEL READS -->
+<section class="ab-sec">
+  <header class="ab-sec-h"><span class="ab-no mono">02</span><h2>WHAT THE MODEL READS</h2></header>
+  <p class="ab-cap">To forecast week <b>T</b>, the model only sees the past. Rain is split in two windows, because its effect on mosquitoes arrives with a delay.</p>
+
+  <div class="ab-strip" role="img" aria-label="Timeline of the eight weeks before the forecast week">
+    <div class="ab-weeks">
+      <span class="w lag">T-8</span><span class="w lag">T-7</span><span class="w lag">T-6</span><span class="w lag">T-5</span><span class="w lag">T-4</span>
+      <span class="w rec">T-3</span><span class="w rec">T-2</span><span class="w rec">T-1</span>
+      <span class="w tgt">T</span>
+    </div>
+    <div class="ab-brackets">
+      <div class="br lag"><i></i><span>Rainfall, 4 to 8 weeks earlier</span></div>
+      <div class="br rec"><i></i><span>Recent rain · last 3 weeks of cases</span></div>
+      <div class="br tgt"><i></i><span>Forecast</span></div>
+    </div>
+  </div>
+
+  <div class="tbl-wrap">
+    <table class="ledger ab-feat">
+      <thead><tr><th>Input</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">Cases c1, c2, c3</td><td>Reported cases 1, 2 and 3 weeks ago. Strongest signal, because outbreaks have momentum.</td></tr>
+        <tr><td class="mono">Recent rain</td><td>Average weekly rainfall over the last 3 weeks.</td></tr>
+        <tr><td class="mono">Lagged rain</td><td>Average weekly rainfall 4 to 8 weeks ago, when breeding sites were filling.</td></tr>
+        <tr><td class="mono">Temperature, humidity</td><td>Last week's averages. Warm, humid weeks speed up mosquito life cycles.</td></tr>
+        <tr><td class="mono">Season</td><td>Week of the year as a sine and cosine pair, so week 52 sits next to week 1.</td></tr>
+        <tr><td class="mono">District level</td><td>The district's usual weekly cases in the training years, so Surat is not judged by Dang's scale.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 03 DATA -->
+<section class="ab-sec">
+  <header class="ab-sec-h"><span class="ab-no mono">03</span><h2>WHERE THE DATA COMES FROM</h2></header>
+  <div class="ab-sources">
+    <article class="ab-src">
+      <span class="ab-stamp real">Real</span>
+      <h3>Weather</h3>
+      <p>Daily rainfall, temperature and humidity from the Open-Meteo historical archive, taken at each district headquarters and rolled up to ISO weeks.</p>
+      <small>Reanalysis data, not station readings.</small>
+    </article>
+    <article class="ab-src">
+      {% if facts and facts.synthetic %}<span class="ab-stamp fake">Synthetic</span>{% else %}<span class="ab-stamp real">As loaded</span>{% endif %}
+      <h3>Weekly cases</h3>
+      <p>Intended source is IDSP and state health bulletins. IDSP weekly PDFs list outbreak events rather than full district counts, so complete series come from the state IDSP unit.</p>
+      <small>Swap in real counts with the same columns and this label updates itself.</small>
+    </article>
+    <article class="ab-src">
+      <span class="ab-stamp calc">Derived</span>
+      <h3>Risk cut-offs</h3>
+      <p>Each district is judged on its own scale, from its training-period history.</p>
+      <div class="ab-ruler" aria-label="Percentile scale">
+        <i class="l" style="flex:70"><b>Low</b><em>up to P70</em></i>
+        <i class="m" style="flex:20"><b>Med</b><em>P70–P90</em></i>
+        <i class="h" style="flex:10"><b>High</b><em>P90+</em></i>
+      </div>
+      <small>By construction about 1 week in 10 is High, so catching those weeks is the metric that matters.</small>
+    </article>
+  </div>
+  {% if facts %}
+  <p class="ab-ticker mono">
+    {{ "{:,}".format(facts.case_rows) }} case rows · {{ facts.case_from }} → {{ facts.case_to }}
+    &nbsp;|&nbsp; {{ "{:,}".format(facts.weather_rows) }} weather rows · {{ facts.weather_from }} → {{ facts.weather_to }}
+    &nbsp;|&nbsp; {{ facts.assessments }} saved assessments
+  </p>
+  {% endif %}
+</section>
+
+<!-- 04 EVALUATION -->
+<section class="ab-sec">
+  <header class="ab-sec-h"><span class="ab-no mono">04</span><h2>HOW WELL IT WORKS</h2>
+    <span class="ab-hint">Trained 2019 to 2024, tuned on 2025, scored once on later weeks</span></header>
+
+  {% if sections %}
+  <div class="switch ab-tabs" id="abTabs">
+    {% for s in sections %}<button type="button" data-t="{{ s.disease }}" class="{{ 'on' if loop.first }}">{{ s.disease | capitalize }}</button>{% endfor %}
+  </div>
+
+  {% for s in sections %}
+  <div class="ab-eval" id="mp-{{ s.disease }}" {% if not loop.first %}hidden{% endif %}>
+    <div class="ab-verdict">
+      <div class="vn"><b class="mono">{{ "%.2f" | format(s.nb_mae or 0) }}</b><span>deployed model MAE</span></div>
+      <div class="vn"><b class="mono">{% if s.naive_mae %}{{ "%.2f" | format(s.naive_mae) }}{% else %}-{% endif %}</b><span>"same as last week" MAE</span></div>
+      <div class="vn"><b class="mono">{% if s.high_recall is not none %}{{ "%.0f" | format(s.high_recall * 100) }}%{% else %}-{% endif %}</b><span>High weeks caught</span></div>
+      <div class="vn"><b class="mono">{{ "{:,}".format(s.test_rows) }}</b><span>test district-weeks</span></div>
+    </div>
+    <p class="ab-read">
+      {% if s.nb_mae and s.naive_mae %}
+        {% if s.nb_mae < s.naive_mae %}The deployed model beats simply repeating last week's count, by {{ "%.0f" | format((1 - s.nb_mae / s.naive_mae) * 100) }}% on average error.
+        {% else %}The deployed model does <b>not</b> beat repeating last week's count here, so treat its forecasts as a convenience, not an improvement.{% endif %}
+      {% endif %}
+      {% if s.best != "NegBinomial" %}{{ s.best }} scored lower still; it is kept as a benchmark only.{% endif %}
+    </p>
+
+    <div class="row g-3">
+      <div class="col-xl-7">
+        <div class="tbl-wrap">
+          <table class="ledger">
+            <thead><tr><th>Forecast model</th><th class="num">MAE</th><th class="num">RMSE</th></tr></thead>
+            <tbody>
+              {% for name, m in s.reg %}
+              <tr><td>{{ name }}
+                {% if name == "NegBinomial" %}<span class="tag low">deployed</span>{% endif %}
+                {% if loop.first %}<span class="tag med">lowest MAE</span>{% endif %}</td>
+                <td class="num">{{ "%.2f" | format(m.MAE) }}</td><td class="num">{{ "%.2f" | format(m.RMSE) }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          <table class="ledger" style="margin-top:20px">
+            <thead><tr><th>Risk classifier</th><th class="num">Accuracy</th><th class="num">Macro F1</th><th class="num">High recall</th></tr></thead>
+            <tbody>
+              {% for name, m in s.clf %}
+              <tr><td>{{ name }}{% if name == "Logistic" %} <span class="tag low">deployed</span>{% endif %}</td>
+                <td class="num">{{ "%.1f" | format(m.accuracy * 100) }}%</td>
+                <td class="num">{{ "%.2f" | format(m.macro_F1) }}</td>
+                <td class="num">{{ "%.0f" | format(m.high_recall * 100) }}%</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="col-xl-5">
+        {% if s.cm %}
+        <table class="cm">
+          <thead><tr><th></th><th colspan="3">Predicted (Logistic)</th></tr>
+            <tr><th>Actual</th><th>Low</th><th>Medium</th><th>High</th></tr></thead>
+          <tbody>
+            {% for row in s.cm %}
+            <tr><th>{{ row.name }}</th>
+              {% for c in row.cells %}<td style="{{ c.style }}"><b>{{ c.v }}</b><span>{{ c.pct }}%</span></td>{% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% endif %}
+                        <p class="ab-fine mono">{{ s.n_features }} inputs · trained through {{ s.trained_through }} · dispersion α = {{ "%.3f" | format(s.alpha) }} · C = {{ s.C }}{% if s.cutoff %} · High flagged when P(High) ≥ {{ "%.0f" | format(s.cutoff * 100) }}%{% endif %}</p>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+
+  <p class="ab-cap" style="margin-top:18px">The Negative Binomial model is deployed even where another model edges ahead, because it exports as plain coefficients the web app can run without heavy libraries, and each coefficient can be read and explained. Random Forest and the naive baselines are benchmarks only.</p>
+  {% else %}
+  <div class="empty-state">Model metrics not found. Copy <span class="mono">metrics.json</span> and the two
+    <span class="mono">model_*.json</span> files from the Colab export into <span class="mono">ml/artifacts</span>.</div>
+  {% endif %}
+</section>
+
+<!-- 05 LIMITS + GLOSSARY -->
+<section class="ab-sec">
+  <header class="ab-sec-h"><span class="ab-no mono">05</span><h2>WHAT IT CANNOT TELL YOU</h2></header>
+  <div class="row g-3">
+    <div class="col-xl-6">
+      <ul class="ab-nots">
+        <li><b>Beyond one week.</b> Forecasts look one week ahead using only the inputs above.</li>
+        <li><b>What you did about it.</b> Fogging, source reduction, imported cases and reporting delays are not modelled.</li>
+        <li><b>True case counts.</b> Reported cases undercount reality, and the model learns that lower level.</li>
+        <li><b>Unusual inputs.</b> The Checklist flags values far outside the training range. Believe the flag over the number.</li>
+      </ul>
+    </div>
+    <div class="col-xl-6">
+      <div class="ab-gloss">
+        <details><summary>Negative Binomial</summary><p>A count model like Poisson, with an extra term for the fact that real weekly counts swing more than Poisson allows.</p></details>
+        <details><summary>MAE and RMSE</summary><p>Average size of the miss, in cases per district per week. RMSE punishes big misses harder. Lower is better.</p></details>
+        <details><summary>High recall</summary><p>Of the weeks that really were High, the share the classifier flagged. For an early-warning tool this matters more than overall accuracy.</p></details>
+        <details><summary>Macro F1</summary><p>Balance of precision and recall averaged over Low, Medium and High equally, so the rare High class counts as much as Low.</p></details>
+        <details><summary>Time-based split</summary><p>The model is trained on earlier years and tested on later ones, never shuffled, so it cannot peek at the future.</p></details>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const tabs = document.querySelectorAll("#abTabs button");
+  tabs.forEach((b) => b.addEventListener("click", () => {
+    tabs.forEach((x) => x.classList.toggle("on", x === b));
+    document.querySelectorAll(".ab-eval").forEach((p) => { p.hidden = p.id !== "mp-" + b.dataset.t; });
+  }));
+})();
+</script>
+{% endblock %}

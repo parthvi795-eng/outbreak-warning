@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}History &middot; Vector-Borne Disease Watch{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Assessment history</h1>
+    <p>Every result from the Checklist is saved here. Click a row to see exactly what the model was given.</p>
+  </div>
+  <a class="btn primary as-link" id="exportBtn" href="/api/history/export.csv">Export CSV</a>
+</div>
+
+<section class="panel">
+  <form class="filters" id="filters">
+    <div class="fld">
+      <label for="h_district">District</label>
+      <select id="h_district" class="sel"><option value="">All districts</option></select>
+    </div>
+    <div class="fld">
+      <label for="h_disease">Disease</label>
+      <select id="h_disease" class="sel">
+        <option value="">Both</option><option value="dengue">Dengue</option><option value="malaria">Malaria</option>
+      </select>
+    </div>
+    <div class="fld">
+      <label for="h_level">Risk level</label>
+      <select id="h_level" class="sel">
+        <option value="">Any</option><option value="high">High</option>
+        <option value="med">Medium</option><option value="low">Low</option>
+      </select>
+    </div>
+    <div class="fld">
+      <label for="h_from">From</label>
+      <input id="h_from" class="inp" type="date">
+    </div>
+    <div class="fld">
+      <label for="h_to">To</label>
+      <input id="h_to" class="inp" type="date">
+    </div>
+    <div class="filter-actions">
+      <button type="submit" class="btn primary">Apply</button>
+      <button type="button" class="btn ghost" id="resetBtn">Reset</button>
+    </div>
+  </form>
+</section>
+
+<section class="stat-grid" id="hFigures"></section>
+
+<section class="panel">
+  <div class="panel-title"><h2>Saved assessments</h2><span id="rangeSub"></span></div>
+  <div class="tbl-wrap">
+    <table class="ledger" id="hTable">
+      <thead><tr>
+        <th>#</th><th>Saved</th><th>District</th><th>Disease</th>
+        <th class="num">Last week</th><th class="num">Forecast</th><th>Level</th><th class="num">P(High)</th>
+      </tr></thead>
+      <tbody id="hBody"></tbody>
+    </table>
+  </div>
+  <div class="empty-state" id="hEmpty" style="display:none"></div>
+  <div class="pager">
+    <button class="btn ghost small" id="prevBtn">Previous</button>
+    <span class="mono" id="pageInfo"></span>
+    <button class="btn ghost small" id="nextBtn">Next</button>
+  </div>
+</section>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="dTitle">
+  <div class="drawer-head">
+    <h2 id="dTitle">Assessment</h2>
+    <button class="x" id="dClose" aria-label="Close">&times;</button>
+  </div>
+  <div class="drawer-body" id="dBody"></div>
+</aside>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/history.js') }}"></script>
+{% endblock %}

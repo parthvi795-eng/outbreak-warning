@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Dashboard &middot; Vector-Borne Disease Watch{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>DISTRICT SITUATION REPORT<span class="sample-flag" id="dataFlag" style="display:none">SYNTHETIC DATA</span></h1>
+    <p id="meta">Loading the latest situation...</p>
+  </div>
+  <div class="switch" id="diseaseSwitch">
+    <button data-d="dengue" class="on">Dengue</button>
+    <button data-d="malaria">Malaria</button>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-8"><section class="hero fill" id="hero"></section></div>
+  <div class="col-xl-4">
+    <section class="panel fill">
+      <div class="panel-title"><h2>Risk distribution</h2><span>Next week</span></div>
+      <div class="donut-box"><canvas id="donut"></canvas><div class="donut-c" id="donutC"></div></div>
+      <ul class="leg" id="donutLeg"></ul>
+    </section>
+  </div>
+</div>
+
+<section class="stat-grid" id="figures"></section>
+
+<div class="row g-3">
+  <div class="col-xl-7">
+    <section class="panel">
+      <div class="panel-title"><h2>District risk map</h2><span>Click a tile to open its forecast</span></div>
+      <div class="tilemap" id="tilemap"></div>
+      <div class="map-foot">
+        <div class="readout" id="readout">Hover a district for details.</div>
+        <div class="key"><span class="k-low">Low</span><span class="k-med">Medium</span><span class="k-high">High</span></div>
+      </div>
+    </section>
+  </div>
+  <div class="col-xl-5">
+    <section class="panel">
+      <div class="panel-title"><h2>Alert panel</h2><span id="alertCount"></span></div>
+      <div class="tbl-wrap">
+        <table class="ledger">
+          <thead><tr><th>District</th><th>Level</th><th class="num">Forecast</th><th class="num">Change</th></tr></thead>
+          <tbody id="alertBody"></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-title"><h2>Highest forecast</h2><span>Top 8 districts</span></div>
+      <div class="topl" id="topList"></div>
+    </section>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-8">
+    <section class="panel">
+      <div class="panel-title"><h2>Weekly cases: reported vs. forecast</h2><span>State total</span></div>
+      <div class="chart-box"><canvas id="trendChart"></canvas></div>
+      <div class="chart-note">Teal is reported cases. Dashed orange is the model forecast.</div>
+    </section>
+  </div>
+  <div class="col-xl-4">
+    <section class="panel">
+      <div class="panel-title"><h2>Rainfall lag correlation</h2><span>Weeks</span></div>
+      <div class="chart-box"><canvas id="lagChart"></canvas></div>
+      <div class="chart-note" id="lagNote"></div>
+    </section>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-7">
+    <section class="panel">
+      <div class="panel-title"><h2>Four-week outlook</h2><span id="olSub"></span></div>
+      <div class="chart-box" style="height:230px"><canvas id="olChart"></canvas></div>
+      <div class="tbl-wrap"><table class="ledger">
+        <thead><tr><th>Week</th><th class="num">State cases</th><th class="num">vs last week</th>
+          <th class="num">High</th><th class="num">Medium</th><th>Highest district</th></tr></thead>
+        <tbody id="olBody"></tbody></table></div>
+      <p class="chart-note" id="olNote"></p>
+    </section>
+  </div>
+  <div class="col-xl-5">
+    <section class="panel">
+      <div class="panel-title"><h2>How reliable is each week?</h2><span id="btSub"></span></div>
+      <div class="tbl-wrap"><table class="ledger">
+        <thead><tr><th>Weeks ahead</th><th class="num">Model MAE</th><th class="num">Repeat last week</th>
+          <th class="num">High caught</th><th class="num">False alarms</th></tr></thead>
+        <tbody id="btBody"></tbody></table></div>
+      <p class="chart-note">Scored on the same test weeks as the model. MAE is the average error in cases per district-week, so lower is better. Compare it with simply repeating last week's count.</p>
+    </section>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-7">
+    <section class="panel">
+      <div class="panel-title"><h2>Model performance</h2><span id="perfSub"></span></div>
+      <div id="perfReg"></div>
+      <div id="perfClf" style="margin-top:18px"></div>
+      <div class="chart-note">MAE and RMSE are average weekly case errors per district (lower is better). High recall is the share of actual High weeks the classifier caught.</div>
+    </section>
+  </div>
+  <div class="col-xl-5">
+    <section class="panel">
+      <div class="panel-title"><h2>Risk-level confusion matrix</h2><span>Logistic classifier</span></div>
+      <div id="perfCm"></div>
+      <div class="chart-note">Rows are the actual level and columns the predicted one. Each percentage is the share of that actual level.</div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

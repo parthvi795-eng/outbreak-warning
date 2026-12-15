@@ -1,0 +1,152 @@
+
+{% extends "base.html" %}
+{% block title %}Alerts &middot; Vector-Borne Disease Watch{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Alerts</h1>
+    <p>Districts forecast at Medium or High risk next week. Acknowledge, assign and close each one, with a note.</p>
+  </div>
+</div>
+
+<section class="stat-grid" id="aStats"></section>
+
+<section class="panel">
+  <div class="filters" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+    <div class="fld">
+      <label for="f_status">Status</label>
+      <select id="f_status" class="sel">
+        <option value="active">Needs action (open, acknowledged, assigned)</option>
+        <option value="open">Open</option>
+        <option value="acknowledged">Acknowledged</option>
+        <option value="assigned">Assigned</option>
+        <option value="resolved">Resolved</option>
+        <option value="closed">Dismissed</option>
+        <option value="all">All</option>
+      </select>
+    </div>
+
+    <div class="fld">
+      <label for="f_disease">Disease</label>
+      <select id="f_disease" class="sel">
+        <option value="">Both</option>
+        <option value="dengue">Dengue</option>
+        <option value="malaria">Malaria</option>
+      </select>
+    </div>
+
+    <div class="fld">
+      <label for="f_level">Level</label>
+      <select id="f_level" class="sel">
+        <option value="">Any</option>
+        <option value="high">High</option>
+        <option value="med">Medium</option>
+      </select>
+    </div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-title">
+    <h2>Alert list</h2>
+    <span id="aSub"></span>
+  </div>
+
+  <div class="tbl-wrap">
+    <table class="ledger">
+      <thead>
+        <tr>
+          <th>Level</th>
+          <th>District</th>
+          <th>Disease</th>
+          <th>Week</th>
+          <th class="num">Forecast</th>
+          <th class="num">Change</th>
+          <th>Status</th>
+          <th>Assigned to</th>
+          <th>Updated</th>
+        </tr>
+      </thead>
+      <tbody id="aBody"></tbody>
+    </table>
+  </div>
+
+  <p class="chart-note">
+    Alerts come from the live forecast. Viewing is open.
+    Making changes needs the admin token, and your name is recorded with each change.
+  </p>
+</section>
+
+<section class="panel">
+  <div class="panel-title">
+    <h2>Notifications</h2>
+    <span id="nSub"></span>
+  </div>
+
+  <div class="chips" id="nChan"></div>
+
+  <div class="form-grid" style="margin-top:14px">
+    <div class="fld">
+      <label for="nTok">Admin token</label>
+      <input id="nTok" class="inp" type="password" autocomplete="off">
+      <span class="hint">
+        Needed to see details or send a test. Kept in this tab's memory only.
+      </span>
+    </div>
+
+    <div class="fld">
+      <label>Actions</label>
+      <div class="form-actions" style="margin:0">
+        <button class="btn ghost small" id="nShow" type="button">Show details</button>
+        <button class="btn ghost small" id="nTestEmail" type="button" disabled>Test email</button>
+        <button class="btn ghost small" id="nTestTg" type="button" disabled>Test Telegram</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-msg" id="nMsg" role="alert"></div>
+
+  <div class="tbl-wrap">
+    <table class="ledger">
+      <thead>
+        <tr>
+          <th>When</th>
+          <th>Channel</th>
+          <th>District</th>
+          <th>Level</th>
+          <th>Status</th>
+          <th>Detail</th>
+        </tr>
+      </thead>
+      <tbody id="nBody">
+        <tr>
+          <td colspan="6" class="muted">
+            Enter the token and click Show details.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="chart-note">
+    Messages go out within a few minutes of a district turning High,
+    once per alert. Settings live in <span class="mono">.env</span>
+    and need a server restart to change.
+  </p>
+</section>
+
+<div class="scrim" id="scrim"></div>
+
+<aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="dTitle">
+  <div class="drawer-head">
+    <h2 id="dTitle">Alert</h2>
+    <button class="x" id="dClose" aria-label="Close">&times;</button>
+  </div>
+  <div class="drawer-body" id="dBody"></div>
+</aside>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/alerts.js') }}"></script>
+{% endblock %}
